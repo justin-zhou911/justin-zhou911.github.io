@@ -103,6 +103,40 @@ button{min-height:44px; cursor:pointer;}
   background:none; border:1px solid var(--line); color:var(--ink3); border-radius:99px; padding:0 18px; font-size:13px; min-height:40px;
 }
 .foot-note{text-align:center; color:var(--ink3); font-size:12px; margin-top:18px; line-height:1.7;}
+/* ---------- 考试准备（题量滑块） ---------- */
+.exam-setup-card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:22px 18px 20px; margin-top:16px;
+}
+.exam-setup-label{margin:0; font-size:13px; font-weight:700; color:var(--ink2); letter-spacing:.08em;}
+.exam-big{font-family:"Noto Serif SC",serif; font-size:54px; font-weight:900; line-height:1.15; color:var(--navy2); margin:2px 0 4px;}
+@media (prefers-color-scheme: dark){ .exam-big{color:var(--cyan2);} }
+.exam-big small{font-size:19px; color:var(--ink2); font-family:"Noto Sans SC",sans-serif; font-weight:700;}
+.exam-range{
+  -webkit-appearance:none; appearance:none; width:100%; height:12px; border-radius:99px; margin:16px 0 6px;
+  background:linear-gradient(90deg,var(--cyan) var(--p,47%), var(--line) var(--p,47%));
+  outline:none; cursor:pointer;
+}
+.exam-range::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none; width:32px; height:32px; border-radius:50%;
+  background:#fff; border:3.5px solid var(--cyan); box-shadow:0 3px 10px rgba(10,53,86,.28); cursor:grab;
+}
+.exam-range::-webkit-slider-thumb:active{cursor:grabbing;}
+.exam-range::-moz-range-thumb{
+  width:26px; height:26px; border-radius:50%; background:#fff; border:3.5px solid var(--cyan);
+  box-shadow:0 3px 10px rgba(10,53,86,.28); cursor:grab;
+}
+.exam-range::-moz-range-track{background:transparent;}
+.exam-range:focus-visible{outline:2.5px solid var(--amber); outline-offset:4px;}
+.exam-scale{display:flex; justify-content:space-between; font-size:12px; color:var(--ink3); margin-bottom:14px;}
+.exam-presets{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;}
+.exam-chip{
+  border:1.5px solid var(--line); background:var(--card2); color:var(--ink2); border-radius:99px;
+  padding:0 16px; font-size:14px; font-weight:700; min-height:40px; transition:all .15s;
+}
+.exam-chip.on{border-color:var(--cyan); color:var(--cyan); background:color-mix(in srgb, var(--cyan) 10%, var(--card));}
+.exam-meta{margin:12px 0 0; font-size:13.5px; color:var(--ink2); line-height:1.6;}
+.exam-start{width:100%; margin-top:18px;}
 
 /* ---------- 知识点列表 ---------- */
 .topbar{
@@ -364,7 +398,7 @@ button{min-height:44px; cursor:pointer;}
       </button>
       <button class="mode-card wide" data-go="exam">
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <span class="grow"><h3>模拟考试</h3><p>随机抽 100 题 · 90 分钟倒计时 · 交卷出分并附错题解析</p></span>
+        <span class="grow"><h3>模拟考试</h3><p id="desc-exam">随机抽 100 题 · 90 分钟倒计时 · 交卷出分并附错题解析</p></span>
       </button>
     </div>
 
@@ -395,6 +429,30 @@ button{min-height:44px; cursor:pointer;}
         <span class="grow"><h3>按知识点背</h3><p>选一个章节，集中背这一组</p></span>
       </button>
     </div>
+  </section>
+
+  <!-- 考试准备：选题量 -->
+  <section id="view-exam-setup" class="hidden">
+    <div class="topbar">
+      <button class="back" id="exam-setup-back">← 返回</button>
+      <span class="t">模拟考试</span>
+    </div>
+    <div class="exam-setup-card">
+      <p class="exam-setup-label">本场考多少题</p>
+      <div class="exam-big"><span id="exam-count-num">100</span><small> 题</small></div>
+      <input type="range" class="exam-range" id="exam-count-range" min="10" max="200" step="10" value="100" aria-label="选择本场考试题数，10 到 200 题" />
+      <div class="exam-scale"><span>10 题</span><span>200 题</span></div>
+      <div class="exam-presets">
+        <button class="exam-chip" data-exam-count="20">20 题</button>
+        <button class="exam-chip" data-exam-count="50">50 题</button>
+        <button class="exam-chip" data-exam-count="100">100 题</button>
+        <button class="exam-chip" data-exam-count="150">150 题</button>
+        <button class="exam-chip" data-exam-count="200">200 题</button>
+      </div>
+      <p class="exam-meta" id="exam-count-meta">随机抽 100 题 · 限时 90 分钟 · 交卷出分并附错题解析</p>
+      <button class="nav-btn primary exam-start" id="btn-start-exam">开始考试</button>
+    </div>
+    <p class="foot-note">选好的题数会自动记住，下次进来还是这个数。</p>
   </section>
 
   <!-- 知识点列表 -->
@@ -500,11 +558,12 @@ QUESTIONS.forEach(function(q, i){
 
 /* ================= 本地进度 ================= */
 const LS_KEY = "shipQuizShare.v1";
-function freshStore(){ return { answers:{}, pos:{}, randQueue:null, memRandQueue:null, cover:false }; }
+function freshStore(){ return { answers:{}, pos:{}, randQueue:null, memRandQueue:null, cover:false, examCount:100 }; }
 let store;
 try{ store = JSON.parse(localStorage.getItem(LS_KEY)) || freshStore(); }
 catch(e){ store = freshStore(); }
 if(!store.answers) store = freshStore();
+if(typeof store.examCount!=="number" || !isFinite(store.examCount)) store.examCount = 100;
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(store)); }catch(e){} }
 function recOf(qid){ return store.answers[qid] || null; }
 function wrongList(){
@@ -555,7 +614,7 @@ function mnemBlockHTML(qid, key, open){
 }
 
 /* ================= 视图切换 ================= */
-const VIEWS = ["view-home","view-memhome","view-chapters","view-quiz","view-result"];
+const VIEWS = ["view-home","view-memhome","view-chapters","view-quiz","view-result","view-exam-setup"];
 function show(id){
   VIEWS.forEach(function(v){ $(v).classList.toggle("hidden", v!==id); });
   window.scrollTo(0,0);
@@ -580,6 +639,8 @@ function renderHome(){
   const mp = store.pos.memseq || 0;
   $("desc-memseq").textContent = mp>0 ? ("继续：上次背到第 " + (mp+1) + " 题") : "从头一页页翻，记住位置";
   $("desc-chapter").textContent = "共 " + CHAPTERS.length + " 组知识点，逐个击破";
+  const ec = getExamCount();
+  $("desc-exam").textContent = "随机抽 " + ec + " 题 · " + examMinutes(ec) + " 分钟倒计时 · 交卷出分（点开选题数）";
 }
 
 /* ================= 知识点列表 ================= */
@@ -917,9 +978,43 @@ $("quiz-back").addEventListener("click", function(){
 /* ================= 模拟考试 ================= */
 function stopExamTimer(){ if(examTimerId){ clearInterval(examTimerId); examTimerId = null; } }
 function fmtTime(s){ const m = Math.floor(s/60), r = s%60; return (m<10?"0":"")+m+":"+(r<10?"0":"")+r; }
-function startExam(){
-  const queue = shuffle(allIndices()).slice(0, 100);
-  startQuiz({kind:"exam", queue:queue, label:"模拟考试", mem:false, ret:"home", examAnswers:{}, timeLeft:5400});
+const EXAM_MIN = 10, EXAM_MAX = 200, EXAM_STEP = 10;
+function clampExamCount(n){
+  n = Math.round((+n || 100) / EXAM_STEP) * EXAM_STEP;
+  return Math.max(EXAM_MIN, Math.min(EXAM_MAX, Math.min(TOTAL, n)));
+}
+function getExamCount(){ return clampExamCount(store && store.examCount); }
+function examMinutes(n){ return Math.max(1, Math.round(n * 0.9)); } // 100 题 90 分钟，每题 0.9 分钟
+function syncExamSetup(){
+  const n = getExamCount();
+  const r = $("exam-count-range");
+  if(r){
+    r.value = n;
+    r.style.setProperty("--p", ((n - EXAM_MIN) / (EXAM_MAX - EXAM_MIN) * 100) + "%");
+  }
+  const num = $("exam-count-num"); if(num) num.textContent = n;
+  const meta = $("exam-count-meta");
+  if(meta) meta.textContent = "随机抽 " + n + " 题 · 限时 " + examMinutes(n) + " 分钟 · 交卷出分并附错题解析";
+  document.querySelectorAll("[data-exam-count]").forEach(function(b){
+    b.classList.toggle("on", +b.getAttribute("data-exam-count") === n);
+  });
+}
+function setExamCount(n){
+  store.examCount = clampExamCount(n);
+  save();
+  syncExamSetup();
+}
+function openExamSetup(){
+  syncExamSetup();
+  show("view-exam-setup");
+}
+function startExam(n){
+  const count = clampExamCount(n==null ? getExamCount() : n);
+  store.examCount = count; save();
+  const totalSec = examMinutes(count) * 60;
+  const lowAt = Math.min(300, Math.max(60, Math.round(totalSec * 0.15)));
+  const queue = shuffle(allIndices()).slice(0, count);
+  startQuiz({kind:"exam", queue:queue, label:"模拟考试", mem:false, ret:"home", examAnswers:{}, timeLeft:totalSec, totalTime:totalSec});
   const tEl = $("quiz-timer");
   tEl.textContent = fmtTime(quiz.timeLeft);
   tEl.classList.remove("low");
@@ -928,16 +1023,22 @@ function startExam(){
     if(!quiz || quiz.kind!=="exam"){ stopExamTimer(); return; }
     quiz.timeLeft--;
     tEl.textContent = fmtTime(Math.max(0, quiz.timeLeft));
-    tEl.classList.toggle("low", quiz.timeLeft<=300);
+    tEl.classList.toggle("low", quiz.timeLeft<=lowAt);
     if(quiz.timeLeft<=0){ stopExamTimer(); toast("时间到，自动交卷"); submitExam(); }
   }, 1000);
 }
+$("exam-count-range").addEventListener("input", function(){ setExamCount(this.value); });
+document.querySelectorAll("[data-exam-count]").forEach(function(b){
+  b.addEventListener("click", function(){ setExamCount(b.getAttribute("data-exam-count")); });
+});
+$("btn-start-exam").addEventListener("click", function(){ startExam(getExamCount()); });
+$("exam-setup-back").addEventListener("click", function(){ renderHome(); show("view-home"); });
 $("btn-submit").addEventListener("click", function(){
   if(!quiz || quiz.kind!=="exam") return;
   let un = 0;
   quiz.queue.forEach(function(_, i){ if(quiz.examAnswers[i]==null) un++; });
   if(un>0) openConfirm("交卷", "还有 " + un + " 题没答，确定交卷吗？", submitExam, "确认交卷");
-  else openConfirm("交卷", "100 题已全部作答，确定交卷吗？", submitExam, "确认交卷");
+  else openConfirm("交卷", quiz.queue.length + " 题已全部作答，确定交卷吗？", submitExam, "确认交卷");
 });
 function submitExam(){
   if(!quiz || quiz.kind!=="exam") return;
@@ -954,9 +1055,11 @@ function submitExam(){
     else wrongs.push({qid:qid, mine:mine});
   });
   save();
-  const used = 5400 - Math.max(0, quiz.timeLeft);
-  $("res-score").textContent = score;
-  $("res-detail").textContent = "答对 " + score + " / 100 题 · 用时 " + Math.floor(used/60) + " 分 " + (used%60) + " 秒" +
+  const totalQ = quiz.queue.length;
+  const totalSec = quiz.totalTime || examMinutes(totalQ) * 60;
+  const used = totalSec - Math.max(0, quiz.timeLeft);
+  $("res-score").textContent = totalQ ? Math.round(score / totalQ * 100) : 0;
+  $("res-detail").textContent = "答对 " + score + " / " + totalQ + " 题 · 用时 " + Math.floor(used/60) + " 分 " + (used%60) + " 秒" +
     (wrongs.length ? " · 错题解析在下面" : " · 全对，太强了！");
   const box = $("res-list"); box.innerHTML = "";
   if(wrongs.length){
@@ -1010,7 +1113,7 @@ document.querySelectorAll("[data-go]").forEach(function(el){
       startQuiz({kind:"wrong", queue:wl, label:"错题本", mem:false, ret:"home"});
     }
     else if(go==="mem-home"){ show("view-memhome"); }
-    else if(go==="exam"){ startExam(); }
+    else if(go==="exam"){ openExamSetup(); }
   });
 });
 document.querySelectorAll("[data-mem]").forEach(function(el){
